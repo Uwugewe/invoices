@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Invoicing\Domain\Invoice\Contracts;
+namespace App\Invoicing\Domain\Invoice\Interfaces;
 
 use App\Invoicing\Domain\Correction\Entities\Correction;
 use App\Invoicing\Domain\Document\ValueObjects\AccountId;

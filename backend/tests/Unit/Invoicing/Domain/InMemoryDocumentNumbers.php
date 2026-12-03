@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Invoicing\Domain;
 
-use App\Invoicing\Domain\Document\Contracts\DocumentNumbers;
 use App\Invoicing\Domain\Document\Enums\DocumentType;
+use App\Invoicing\Domain\Document\Interfaces\DocumentNumbers;
 use App\Invoicing\Domain\Document\ValueObjects\AccountId;
 use App\Invoicing\Domain\Document\ValueObjects\CalendarDate;
 use App\Invoicing\Domain\Document\ValueObjects\DocumentNumber;

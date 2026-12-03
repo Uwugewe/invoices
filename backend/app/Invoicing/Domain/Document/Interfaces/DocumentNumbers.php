@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Invoicing\Domain\Document\Contracts;
+namespace App\Invoicing\Domain\Document\Interfaces;
 
 use App\Invoicing\Domain\Document\Enums\DocumentType;
 use App\Invoicing\Domain\Document\ValueObjects\AccountId;

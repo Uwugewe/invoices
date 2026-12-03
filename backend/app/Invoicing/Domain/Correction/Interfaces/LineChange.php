@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Invoicing\Domain\Correction\Contracts;
+namespace App\Invoicing\Domain\Correction\Interfaces;
 
 /**
  * One line operation within a correction: AddLine, UpdateLine or RemoveLine.

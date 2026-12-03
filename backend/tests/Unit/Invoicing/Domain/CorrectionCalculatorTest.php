@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Invoicing\Domain;
 
-use App\Invoicing\Domain\Correction\Contracts\LineChange;
 use App\Invoicing\Domain\Correction\Enums\CorrectionType;
 use App\Invoicing\Domain\Correction\Enums\LineChangeKind;
+use App\Invoicing\Domain\Correction\Interfaces\LineChange;
 use App\Invoicing\Domain\Correction\Services\CorrectionCalculator;
 use App\Invoicing\Domain\Correction\ValueObjects\AddLine;
 use App\Invoicing\Domain\Correction\ValueObjects\CorrectionChanges;
