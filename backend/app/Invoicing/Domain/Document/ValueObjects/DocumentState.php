@@ -83,7 +83,7 @@ final readonly class DocumentState
      *
      * @param  iterable<LineItem>  $lines
      */
-    public static function restore(Party $seller, Party $buyer, Currency $currency, iterable $lines, int $nextPosition): self
+    public static function fromPersistence(Party $seller, Party $buyer, Currency $currency, iterable $lines, int $nextPosition): self
     {
         return new self($seller, $buyer, $currency, $lines, $nextPosition);
     }

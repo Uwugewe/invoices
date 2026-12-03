@@ -41,7 +41,7 @@ final readonly class LineItem
         }
     }
 
-    public static function create(int $position, string $name, Quantity $quantity, UnitNetPrice $unitNetPrice, VatRate $vatRate): self
+    public static function fromPersistence(int $position, string $name, Quantity $quantity, UnitNetPrice $unitNetPrice, VatRate $vatRate): self
     {
         return new self($position, $name, $quantity, $unitNetPrice, $vatRate);
     }
