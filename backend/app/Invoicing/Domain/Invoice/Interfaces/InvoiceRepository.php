@@ -22,7 +22,7 @@ interface InvoiceRepository
      *
      * @throws InvoiceNotFound when the invoice does not exist or belongs to another account
      */
-    public function getForUpdate(AccountId $accountId, DocumentId $invoiceId): Invoice;
+    public function getForCorrection(AccountId $accountId, DocumentId $invoiceId): Invoice;
 
     /**
      * Stores a newly issued invoice (revision 0) with its lines.
