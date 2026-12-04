@@ -5,22 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Api\V1;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 final class IssueInvoiceTest extends TestCase
 {
+    use InvoicingApi;
     use RefreshDatabase;
-
-    private const string ACCOUNT = '0193a0b0-0000-7000-8000-000000000001';
-
-    private const string OTHER_ACCOUNT = '9b2f6a1e-3c4d-4e5f-8a6b-7c8d9e0f1a2b';
 
     #[Test]
     public function it_issues_an_invoice_and_calculates_amounts(): void
     {
-        $response = $this->issue($this->payload(), 'key-1');
+        $response = $this->issueInvoice(key: 'key-1');
 
         $response->assertCreated()
             ->assertJsonPath('data.type', 'invoice')
@@ -43,16 +39,16 @@ final class IssueInvoiceTest extends TestCase
     #[Test]
     public function numbering_is_consecutive_and_separate_per_account(): void
     {
-        $this->issue($this->payload(), 'key-1')->assertJsonPath('data.number', 'FV/2026/12/000001');
-        $this->issue($this->payload(), 'key-2')->assertJsonPath('data.number', 'FV/2026/12/000002');
-        $this->issue($this->payload(), 'key-1', self::OTHER_ACCOUNT)->assertJsonPath('data.number', 'FV/2026/12/000001');
+        $this->issueInvoice(key: 'key-1')->assertJsonPath('data.number', 'FV/2026/12/000001');
+        $this->issueInvoice(key: 'key-2')->assertJsonPath('data.number', 'FV/2026/12/000002');
+        $this->issueInvoice(key: 'key-1', accountId: self::OTHER_ACCOUNT)->assertJsonPath('data.number', 'FV/2026/12/000001');
     }
 
     #[Test]
     public function repeated_request_with_the_same_key_does_not_create_a_duplicate(): void
     {
-        $first = $this->issue($this->payload(), 'retry-key');
-        $second = $this->issue($this->payload(), 'retry-key');
+        $first = $this->issueInvoice(key: 'retry-key');
+        $second = $this->issueInvoice(key: 'retry-key');
 
         $first->assertCreated();
         $second->assertCreated();
@@ -64,12 +60,12 @@ final class IssueInvoiceTest extends TestCase
     #[Test]
     public function the_same_key_with_a_different_request_is_rejected(): void
     {
-        $this->issue($this->payload(), 'reused-key')->assertCreated();
+        $this->issueInvoice(key: 'reused-key')->assertCreated();
 
-        $changed = $this->payload();
+        $changed = $this->invoicePayload();
         $changed['lines'][0]['quantity'] = '5';
 
-        $this->issue($changed, 'reused-key')
+        $this->issueInvoice($changed, 'reused-key')
             ->assertStatus(422)
             ->assertJsonPath('code', 'idempotency_key_reused');
         $this->assertDatabaseCount('documents', 1);
@@ -78,15 +74,15 @@ final class IssueInvoiceTest extends TestCase
     #[Test]
     public function account_and_idempotency_headers_are_required(): void
     {
-        $this->postJson('/api/v1/invoices', $this->payload(), ['Idempotency-Key' => 'k'])
+        $this->postJson('/api/v1/invoices', $this->invoicePayload(), ['Idempotency-Key' => 'k'])
             ->assertStatus(400)
             ->assertJsonPath('code', 'missing_account_id');
 
-        $this->postJson('/api/v1/invoices', $this->payload(), ['X-Account-Id' => 'not-a-uuid', 'Idempotency-Key' => 'k'])
+        $this->postJson('/api/v1/invoices', $this->invoicePayload(), ['X-Account-Id' => 'not-a-uuid', 'Idempotency-Key' => 'k'])
             ->assertStatus(400)
             ->assertJsonPath('code', 'invalid_account_id');
 
-        $this->postJson('/api/v1/invoices', $this->payload(), ['X-Account-Id' => self::ACCOUNT])
+        $this->postJson('/api/v1/invoices', $this->invoicePayload(), ['X-Account-Id' => self::ACCOUNT])
             ->assertStatus(400)
             ->assertJsonPath('code', 'missing_idempotency_key');
 
@@ -96,12 +92,12 @@ final class IssueInvoiceTest extends TestCase
     #[Test]
     public function domain_errors_are_reported_under_request_paths(): void
     {
-        $payload = $this->payload();
+        $payload = $this->invoicePayload();
         $payload['buyer']['nip'] = '1234567890';
         $payload['lines'][0]['quantity'] = '0';
         $payload['lines'][0]['unit_net_price'] = '10.999';
 
-        $this->issue($payload, 'key-1')
+        $this->issueInvoice($payload, 'key-1')
             ->assertStatus(422)
             ->assertJsonValidationErrors(['buyer.nip', 'lines.0.quantity', 'lines.0.unit_net_price']);
 
@@ -112,50 +108,12 @@ final class IssueInvoiceTest extends TestCase
     #[Test]
     public function amounts_must_be_sent_as_strings(): void
     {
-        $payload = $this->payload();
+        $payload = $this->invoicePayload();
         $payload['lines'][0]['quantity'] = 10;
         $payload['lines'][0]['unit_net_price'] = 100.0;
 
-        $this->issue($payload, 'key-1')
+        $this->issueInvoice($payload, 'key-1')
             ->assertStatus(422)
             ->assertJsonValidationErrors(['lines.0.quantity', 'lines.0.unit_net_price']);
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
-    private function issue(array $payload, string $idempotencyKey, string $accountId = self::ACCOUNT): TestResponse
-    {
-        return $this->postJson('/api/v1/invoices', $payload, [
-            'X-Account-Id' => $accountId,
-            'Idempotency-Key' => $idempotencyKey,
-        ]);
-    }
-
-    /**
-     * Example from the task: 10 pcs × 100 PLN net, 23% VAT.
-     *
-     * @return array<string, mixed>
-     */
-    private function payload(): array
-    {
-        return [
-            'issue_date' => '2026-12-01',
-            'sale_date' => '2026-12-01',
-            'currency' => 'PLN',
-            'seller' => [
-                'name' => 'Sprzedawca Sp. z o.o.',
-                'nip' => '1234563218',
-                'address' => ['street' => 'ul. Prosta 1', 'postal_code' => '00-001', 'city' => 'Warszawa', 'country_code' => 'PL'],
-            ],
-            'buyer' => [
-                'name' => 'Nabywca S.A.',
-                'nip' => '9876543210',
-                'address' => ['street' => 'ul. Krzywa 2', 'postal_code' => '30-002', 'city' => 'Kraków', 'country_code' => 'PL'],
-            ],
-            'lines' => [
-                ['name' => 'Towar', 'quantity' => '10', 'unit_net_price' => '100.00', 'vat_rate' => '23'],
-            ],
-        ];
     }
 }

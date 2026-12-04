@@ -12,7 +12,10 @@ use App\Invoicing\Domain\Document\ValueObjects\DocumentId;
  */
 final class InvoiceNotFound extends \RuntimeException
 {
-    public static function withId(DocumentId $invoiceId): self
+    /**
+     * Also takes the raw id from the URL: an id that is not a valid document id cannot exist.
+     */
+    public static function withId(DocumentId|string $invoiceId): self
     {
         return new self(sprintf('Invoice %s was not found.', $invoiceId));
     }

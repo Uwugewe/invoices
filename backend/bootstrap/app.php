@@ -4,6 +4,7 @@ use App\Invoicing\Application\Exceptions\IdempotencyKeyReused;
 use App\Invoicing\Domain\InvariantViolation;
 use App\Invoicing\Domain\Invoice\Exceptions\InvoiceNotFound;
 use App\Invoicing\Domain\Invoice\Exceptions\RevisionConflict;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -47,4 +48,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'message' => $e->getMessage(),
             'code' => 'invoice_not_found',
         ], 404));
+
+        // PostgreSQL 55P03 (lock_not_available): a row lock was not granted within lock_timeout,
+        // e.g. another correction of the same invoice hangs. A temporary condition, not the
+        // client's fault: the same request with the same Idempotency-Key can be retried safely.
+        // 409 stays reserved for "your data is outdated" (revision_conflict).
+        $exceptions->render(fn (QueryException $e) => $e->getCode() === '55P03'
+            ? response()->json([
+                'message' => 'The document is being changed by another request. Retry the same request later.',
+                'code' => 'lock_timeout',
+            ], 503, ['Retry-After' => '5'])
+            : null);
     })->create();

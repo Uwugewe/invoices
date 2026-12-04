@@ -8,13 +8,9 @@ use App\Invoicing\Application\DTOs\IssueInvoiceInput;
 use App\Invoicing\Domain\Document\Enums\VatRate;
 use App\Invoicing\Domain\Document\ValueObjects\CalendarDate;
 use App\Invoicing\Domain\Document\ValueObjects\Currency;
-use App\Invoicing\Domain\Document\ValueObjects\LineItem;
 use App\Invoicing\Domain\Document\ValueObjects\NewLine;
 use App\Invoicing\Domain\Document\ValueObjects\Nip;
 use App\Invoicing\Domain\Document\ValueObjects\Party;
-use App\Invoicing\Domain\Document\ValueObjects\Quantity;
-use App\Invoicing\Domain\Document\ValueObjects\UnitNetPrice;
-use App\Invoicing\Domain\Shared\Text;
 use Illuminate\Validation\Rule;
 
 /**
@@ -99,12 +95,10 @@ final class StoreInvoiceRequest extends ApiRequest
         $lines = [];
 
         foreach ((array) $this->input('lines') as $i => $line) {
-            $name = $values->attempt("lines.{$i}.name", fn () => Text::required((string) $line['name'], 'name', LineItem::NAME_MAX_LENGTH));
-            $quantity = $values->attempt("lines.{$i}.quantity", fn () => Quantity::of((string) $line['quantity']));
-            $price = $values->attempt("lines.{$i}.unit_net_price", fn () => UnitNetPrice::of((string) $line['unit_net_price']));
+            $newLine = $this->newLine($values, "lines.{$i}", $line);
 
-            if ($name !== null && $quantity !== null && $price !== null) {
-                $lines[] = new NewLine($name, $quantity, $price, VatRate::from((string) $line['vat_rate']));
+            if ($newLine !== null) {
+                $lines[] = $newLine;
             }
         }
 
