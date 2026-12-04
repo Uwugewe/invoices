@@ -33,6 +33,7 @@ PHP 8.4, Laravel 13, PostgreSQL 18, nginx. Wszystko działa w Docker Compose, wi
 ## Uruchomienie
 
 ```bash
+printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
 docker compose up -d --build
 docker compose exec app composer install
 docker compose exec app cp -n .env.example .env
@@ -40,7 +41,9 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 ```
 
-API: http://localhost:8080. Porty można zmienić zmiennymi `APP_PORT` i `DB_FORWARD_PORT`.
+Pierwsza linia zapisuje twój UID i GID do `.env` w katalogu głównym. Kontener PHP działa wtedy jako twój użytkownik, więc może pisać w katalogu `backend/`, a pliki tworzone przez composer i artisan należą do ciebie. Bez tego kontener działa z UID 1000 i przy innym UID na hoście kończy się błędem `Permission denied`.
+
+API: http://localhost:8080. Porty można zmienić zmiennymi `APP_PORT` i `DB_FORWARD_PORT` (także w tym samym `.env`).
 
 Baza z hosta (np. DBeaver): `localhost:54320`, baza `invoices`, użytkownik `invoices`, hasło `secret`.
 
