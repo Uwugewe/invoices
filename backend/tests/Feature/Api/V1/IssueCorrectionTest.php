@@ -217,7 +217,7 @@ final class IssueCorrectionTest extends TestCase
         // Wrong shape of the JSON.
         $this->correct($invoiceId, [
             'issue_date' => '2026-12-05',
-            'buyer' => ['address' => ['street' => 'ul. Nowa 3']],
+            'buyer' => ['nip' => '1234563218', 'address' => ['street' => 'ul. Nowa 3']],
             'lines' => [
                 ['action' => 'change', 'position' => 1],
                 ['action' => 'add', 'quantity' => '1', 'unit_net_price' => '1.00', 'vat_rate' => '23'],
@@ -225,7 +225,7 @@ final class IssueCorrectionTest extends TestCase
             ],
         ], 'k1')
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['expected_revision', 'buyer.address.city', 'lines.0.action', 'lines.1.name', 'lines.2.position', 'lines.2.quantity']);
+            ->assertJsonValidationErrors(['expected_revision', 'buyer.nip', 'buyer.address.city', 'lines.0.action', 'lines.1.name', 'lines.2.position', 'lines.2.quantity']);
 
         // Correct shape, values break domain rules.
         $this->correct($invoiceId, [
