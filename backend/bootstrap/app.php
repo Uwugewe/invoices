@@ -1,5 +1,6 @@
 <?php
 
+use App\Invoicing\Application\Exceptions\DocumentNotFound;
 use App\Invoicing\Application\Exceptions\IdempotencyKeyReused;
 use App\Invoicing\Domain\InvariantViolation;
 use App\Invoicing\Domain\Invoice\Exceptions\InvoiceNotFound;
@@ -47,6 +48,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (InvoiceNotFound $e) => response()->json([
             'message' => $e->getMessage(),
             'code' => 'invoice_not_found',
+        ], 404));
+
+        $exceptions->render(fn (DocumentNotFound $e) => response()->json([
+            'message' => $e->getMessage(),
+            'code' => 'document_not_found',
         ], 404));
 
         // PostgreSQL 55P03 (lock_not_available): a row lock was not granted within lock_timeout,

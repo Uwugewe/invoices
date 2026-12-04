@@ -38,6 +38,19 @@ trait InvoicingApi
     }
 
     /**
+     * @param  array<string, mixed>  $query
+     */
+    private function search(array $query = [], string $accountId = self::ACCOUNT): TestResponse
+    {
+        return $this->getJson('/api/v1/documents?'.http_build_query($query), ['X-Account-Id' => $accountId]);
+    }
+
+    private function showDocument(string $documentId, string $accountId = self::ACCOUNT): TestResponse
+    {
+        return $this->getJson("/api/v1/documents/{$documentId}", ['X-Account-Id' => $accountId]);
+    }
+
+    /**
      * Example from the task: 10 pcs × 100 PLN net, 23% VAT.
      *
      * @return array<string, mixed>

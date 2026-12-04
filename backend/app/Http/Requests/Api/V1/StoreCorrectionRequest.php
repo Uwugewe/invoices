@@ -46,6 +46,8 @@ final class StoreCorrectionRequest extends ApiRequest
             'reason' => ['nullable', 'string'],
             'buyer' => ['sometimes', 'array'],
             'buyer.name' => ['sometimes', 'string'],
+            // Only the buyer's name and address can be corrected. A NIP is rejected, not silently ignored.
+            'buyer.nip' => ['prohibited'],
             ...self::addressRules('buyer.address', required: false),
             'lines' => ['sometimes', 'array', 'list'],
             'lines.*' => ['required', 'array'],

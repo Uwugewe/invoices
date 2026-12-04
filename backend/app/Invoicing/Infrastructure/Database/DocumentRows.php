@@ -23,7 +23,7 @@ use App\Invoicing\Domain\Document\ValueObjects\UnitNetPrice;
 final class DocumentRows
 {
     /**
-     * Columns of `documents` that describe the state of a revision.
+     * Columns of `documents` that describe the state of a revision, including the search copy of line names.
      *
      * @return array<string, string|int>
      */
@@ -37,7 +37,18 @@ final class DocumentRows
             'total_vat' => $state->totals->total->vat->toString(),
             'total_gross' => $state->totals->total->gross->toString(),
             'next_position' => $state->nextPosition,
+            'line_names' => $this->lineNames($state),
         ];
+    }
+
+    /**
+     * Search copy of the line names (docs/architecture.md, section 6), separated by a newline.
+     * Names never contain a newline (Text normalises whitespace to single spaces), so a search
+     * fragment never matches across two names.
+     */
+    private function lineNames(DocumentState $state): string
+    {
+        return implode("\n", array_map(static fn (LineItem $line): string => $line->name, array_values($state->lines)));
     }
 
     /**

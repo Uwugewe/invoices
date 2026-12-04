@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\CorrectionController;
+use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\ResolveAccountId;
@@ -12,4 +13,7 @@ Route::prefix('v1')->middleware(ResolveAccountId::class)->group(function (): voi
         Route::post('invoices', [InvoiceController::class, 'store']);
         Route::post('invoices/{invoice_id}/corrections', [CorrectionController::class, 'store']);
     });
+
+    Route::get('documents', [DocumentController::class, 'index']);
+    Route::get('documents/{document_id}', [DocumentController::class, 'show']);
 });
